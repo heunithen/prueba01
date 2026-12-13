@@ -1,4 +1,4 @@
-name: Deploy gym prototype to GitHub Pages
+name: Deploy gym prototype to GitHub Pages (enabled)
 on:
   push:
     branches: [main]
