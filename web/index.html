@@ -16,7 +16,7 @@ const leader=load('Characters/trchar000.png'),helper=load('Characters/NPC%2001.p
 const team=[{id:74,n:'Geodude',lv:12,hp:34,max:34,type:'ROCA / TIERRA',moves:['Placaje','Lanzarrocas','Defensa férrea','Tumba rocas']},{id:95,n:'Onix',lv:14,hp:39,max:39,type:'ROCA / TIERRA',moves:['Atadura','Lanzarrocas','Excavar','Rugido']},{id:111,n:'Rhyhorn',lv:10,hp:38,max:38,type:'TIERRA / ROCA',moves:['Cornada','Pisotón','Persecución','Gruñido']}];
 const p={x:7,y:8,dir:0,frame:1},objects=[{x:2,y:2,w:3,h:2,k:'pc',label:'PC'},{x:11,y:2,w:3,h:2,k:'desk',label:'Mostrador'},{x:3,y:7,w:1,h:1,k:'staff',label:'Ayudante'},{x:12,y:7,w:2,h:2,k:'arena',label:'Campo'}];
 function box(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
-function drawChar(im,x,y,scale=1,dir=0,frame=1){if(!im.complete||!im.naturalWidth)return;const fw=im.naturalWidth/4,fh=im.naturalHeight/4;c.drawImage(im,frame*fw,dir*fh,fw,fh,x,y,32*scale,40*scale)}
+function drawChar(im,x,y,scale=1,dir=0,frame=1){if(!im.complete||!im.naturalWidth)return;const fw=im.naturalWidth/4,fh=im.naturalHeight/4,dw=fw*scale,dh=fh*scale;c.drawImage(im,frame*fw,dir*fh,fw,fh,x,y,dw,dh)}
 function draw(){c.clearRect(0,0,640,480);
  for(let y=0;y<12;y++)for(let x=0;x<16;x++){box(x*40,y*40,40,40,(x+y)%2?'#c8bd98':'#c1b58e');c.strokeStyle='#b1a57e';c.strokeRect(x*40+.5,y*40+.5,39,39)}
  // pared, zócalo y ventanales
@@ -28,11 +28,11 @@ function draw(){c.clearRect(0,0,640,480);
  box(68,80,112,64,'#4e6475');box(78,87,92,42,'#2d4357');box(84,93,80,30,'#83b8b1');box(100,130,48,8,'#394a56');
  box(455,83,120,58,'#825638');box(450,77,130,15,'#c49b64');box(490,54,46,24,'#527c86');
  // ayudante real del set de NPC
- drawChar(helper,112,245,1.1,0,1);
+ drawChar(helper,115,253,1.1,0,1);
  // decoraciones
  box(32,360,34,24,'#966a49');box(38,338,24,25,'#47834e');box(560,360,34,24,'#966a49');box(566,338,24,25,'#47834e');
  // player sprite sheet real
- drawChar(leader,(p.drawX??p.x)*40+4,(p.drawY??p.y)*40-2,1,p.dir,p.frame);
+ drawChar(leader,(p.drawX??p.x)*40+8,(p.drawY??p.y)*40+4,1,p.dir,p.frame);
  c.fillStyle='#172638';c.font='bold 12px Verdana';c.textAlign='center';c.fillText('PC',124,158);c.fillText('MOSTRADOR',515,158);c.fillText('AYUDANTE',124,293);c.fillText('COMBATE',530,360);
 }
 function say(t,d){document.getElementById('title').textContent=t;document.getElementById('desc').textContent=d;document.getElementById('msg').textContent=d}
@@ -48,7 +48,7 @@ function startStep(){if(activeStep)return;const d=currentDirection();if(!d)retur
 function stopHeld(){heldKeys.clear();activeStep=null;walkClock=0;p.frame=1;draw()}
 function animationLoop(t){const dt=Math.min(40,lastFrame? t-lastFrame:16);lastFrame=t;if(document.getElementById('overlay').classList.contains('show')){requestAnimationFrame(animationLoop);return}
  if(!activeStep)startStep();
- if(activeStep){activeStep.elapsed+=dt;const q=Math.min(1,activeStep.elapsed/activeStep.duration);p.drawX=activeStep.fromX+(activeStep.toX-activeStep.fromX)*q;p.drawY=activeStep.fromY+(activeStep.toY-activeStep.fromY)*q;walkClock+=dt;p.frame=Math.floor(walkClock/110)%2===0?0:2;if(q>=1){p.x=activeStep.toX;p.y=activeStep.toY;p.drawX=p.x;p.drawY=p.y;activeStep=null;const o=objects.find(closeEnough);if(o)say(o.label,'Estás junto a '+o.label+'. Pulsa Enter para interactuar.');if(!currentDirection())p.frame=1}}
+ if(activeStep){activeStep.elapsed+=dt;const q=Math.min(1,activeStep.elapsed/activeStep.duration);p.drawX=activeStep.fromX+(activeStep.toX-activeStep.fromX)*q;p.drawY=activeStep.fromY+(activeStep.toY-activeStep.fromY)*q;walkClock+=dt;const walkFrames=[0,1,2,1];p.frame=walkFrames[Math.floor(walkClock/125)%walkFrames.length];if(q>=1){p.x=activeStep.toX;p.y=activeStep.toY;p.drawX=p.x;p.drawY=p.y;activeStep=null;const o=objects.find(closeEnough);if(o)say(o.label,'Estás junto a '+o.label+'. Pulsa Enter para interactuar.');if(!currentDirection())p.frame=1}}
  else{p.drawX=p.x;p.drawY=p.y;p.frame=1}
  draw();requestAnimationFrame(animationLoop)}
 document.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(document.getElementById('overlay').classList.contains('show')){if(k==='escape')closeParty();return}const d=directionFor(k);if(d){e.preventDefault();heldKeys.add(k);if(!activeStep)startStep();return}if(k==='enter'||k===' '){e.preventDefault();interact()}});
