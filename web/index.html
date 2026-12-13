@@ -13,24 +13,33 @@ const base='https://raw.githubusercontent.com/heunithen/prueba01/main/Graphics/'
 const canvas=document.getElementById('map'),c=canvas.getContext('2d');
 const load=(url)=>{const im=new Image();im.src=base+url;return im};
 const leader=load('Characters/trchar000.png'),helperA=load('Characters/NPC%2015.png'),gymTiles=load('Tilesets/Gyms%20interior.png'),centerTiles=load('Tilesets/Poke%20Centre%20interior.PNG');
-let originalMap=null;fetch('./data/gym-map.json').then(r=>r.json()).then(m=>{originalMap=m;canvas.width=m.width*32;canvas.height=m.height*32;draw()}).catch(e=>console.error('No se pudo cargar el mapa original',e));
-gymTiles.onload=()=>draw();
+const AUTOTILE_QUADS=[[[32,64],[48,64],[32,80],[48,80]],[[64,0],[48,64],[32,80],[48,80]],[[32,64],[80,0],[32,80],[48,80]],[[64,0],[80,0],[32,80],[48,80]],[[32,64],[48,64],[32,80],[80,16]],[[64,0],[48,64],[32,80],[80,16]],[[32,64],[80,0],[32,80],[80,16]],[[64,0],[80,0],[32,80],[80,16]],[[32,64],[48,64],[64,16],[48,80]],[[64,0],[48,64],[64,16],[48,80]],[[32,64],[80,0],[64,16],[48,80]],[[64,0],[80,0],[64,16],[48,80]],[[32,64],[48,64],[64,16],[80,16]],[[64,0],[48,64],[64,16],[80,16]],[[32,64],[80,0],[64,16],[80,16]],[[64,0],[80,0],[64,16],[80,16]],[[0,64],[16,64],[0,80],[16,80]],[[0,64],[80,0],[0,80],[16,80]],[[0,64],[16,64],[0,80],[80,16]],[[0,64],[80,0],[0,80],[80,16]],[[32,32],[48,32],[32,48],[48,48]],[[32,32],[48,32],[32,48],[80,16]],[[32,32],[48,32],[64,16],[48,48]],[[32,32],[48,32],[64,16],[80,16]],[[64,64],[80,64],[64,80],[80,80]],[[64,64],[80,64],[64,16],[80,80]],[[64,0],[80,64],[64,80],[80,80]],[[64,0],[80,64],[64,16],[80,80]],[[32,96],[48,96],[32,112],[48,112]],[[64,0],[48,96],[32,112],[48,112]],[[32,96],[80,0],[32,112],[48,112]],[[64,0],[80,0],[32,112],[48,112]],[[0,64],[80,64],[0,80],[80,80]],[[32,32],[48,32],[32,112],[48,112]],[[0,32],[16,32],[0,48],[16,48]],[[0,32],[16,32],[0,48],[80,16]],[[64,32],[80,32],[64,48],[80,48]],[[64,32],[80,32],[64,16],[80,48]],[[64,96],[80,96],[64,112],[80,112]],[[64,0],[80,96],[64,112],[80,112]],[[0,96],[16,96],[0,112],[16,112]],[[0,96],[80,0],[0,112],[16,112]],[[0,32],[80,32],[0,48],[80,48]],[[0,32],[16,32],[0,112],[16,112]],[[0,96],[80,96],[0,112],[80,112]],[[64,32],[80,32],[64,112],[80,112]],[[0,32],[80,32],[0,112],[80,112]],[[0,0],[16,0],[0,16],[16,16]]];\nconst autotileFiles=['Sand.png','Sand shore.png','Dirt.png','Dungeon floor.png','Gravel.png','Brick path.png','White path.png'];\nconst autotiles=autotileFiles.map(f=>f?load('Autotiles/'+encodeURIComponent(f)):null);\nlet originalMap=null;fetch('./data/gym-map.json').then(r=>r.json()).then(m=>{originalMap=m;canvas.width=m.width*32;canvas.height=m.height*32;draw()}).catch(e=>console.error('No se pudo cargar el mapa original',e));
+gymTiles.onload=()=>draw();autotiles.forEach(im=>{if(im)im.onload=()=>draw()});
 const team=[{id:74,n:'Geodude',lv:12,hp:34,max:34,type:'ROCA / TIERRA',moves:['Placaje','Lanzarrocas','Defensa férrea','Tumba rocas']},{id:95,n:'Onix',lv:14,hp:39,max:39,type:'ROCA / TIERRA',moves:['Atadura','Lanzarrocas','Excavar','Rugido']},{id:111,n:'Rhyhorn',lv:10,hp:38,max:38,type:'TIERRA / ROCA',moves:['Cornada','Pisotón','Persecución','Gruñido']}];
-const p={x:10,y:13,dir:0,frame:1},objects=[{x:9,y:14,w:1,h:2,k:'pc',label:'PC'},{x:5,y:7,w:1,h:1,k:'staffA',label:'Ayudante 1'},{x:5,y:9,w:1,h:1,k:'staffB',label:'Ayudante 2'}];
+const p={x:10,y:13,dir:0,frame:1},objects=[{x:9,y:12,w:1,h:1,k:'pc',label:'PC'},{x:5,y:7,w:1,h:1,k:'staffA',label:'Ayudante 1'},{x:5,y:9,w:1,h:1,k:'staffB',label:'Ayudante 2'}];
 function drawChar(im,x,y,scale=1,dir=0,frame=1){if(!im.complete||!im.naturalWidth)return;const fw=im.naturalWidth/4,fh=im.naturalHeight/4,dw=fw*scale,dh=fh*scale;c.drawImage(im,frame*fw,dir*fh,fw,fh,x,y,dw,dh)}
 function drawPC(x,y){if(!centerTiles.complete||!centerTiles.naturalWidth)return;const px=x*32,py=y*32;c.save();c.imageSmoothingEnabled=false;/* PC original recortado del tileset del Centro Pokémon de Essentials */c.drawImage(centerTiles,192,1024,32,64,px,py,32,64);c.restore()}
 function draw(){
  c.clearRect(0,0,canvas.width,canvas.height);c.fillStyle='#111';c.fillRect(0,0,canvas.width,canvas.height);
  if(!originalMap||!gymTiles.complete||!gymTiles.naturalWidth){c.fillStyle='#fff';c.font='16px Verdana';c.fillText('Cargando mapa original del gimnasio…',20,32);return}
  const {width,height,layers}=originalMap;
- // Mapa de Data/Map010.rxdata: IDs de tileset originales de RPG Maker XP.
+ // Render de los tres niveles originales: tiles normales y autotiles RPG Maker XP.
  for(let z=0;z<layers.length;z++)for(let y=0;y<height;y++)for(let x=0;x<width;x++){
-   const id=layers[z][y][x];if(id<384)continue;
-   const n=id-384,sx=(n%8)*32,sy=Math.floor(n/8)*32;
-   if(sy+32<=gymTiles.naturalHeight)c.drawImage(gymTiles,sx,sy,32,32,x*32,y*32,32,32);
+   const id=layers[z][y][x];if(!id)continue;
+   if(id>=384){
+     const n=id-384,sx=(n%8)*32,sy=Math.floor(n/8)*32;
+     if(sy+32<=gymTiles.naturalHeight)c.drawImage(gymTiles,sx,sy,32,32,x*32,y*32,32,32);
+   }else if(id>=48&&id<384){
+     const slot=Math.floor(id/48)-1,shape=id%48,im=autotiles[slot];
+     if(!im||!im.complete||!im.naturalWidth)continue;
+     for(let q=0;q<4;q++){
+       const [sx,sy]=AUTOTILE_QUADS[shape][q],dx=(q%2)*16,dy=Math.floor(q/2)*16;
+       if(sx+16<=im.naturalWidth&&sy+16<=im.naturalHeight)c.drawImage(im,sx,sy,16,16,x*32+dx,y*32+dy,16,16);
+     }
+   }
  }
  // Un solo PC en la entrada y dos ayudantes iguales, ambos con uniforme verde.
- drawPC(9,14);
+ drawPC(9,11);
  drawChar(helperA,5*32,7*32,1,0,1);
  drawChar(helperA,5*32,9*32,1,0,1);
  drawChar(leader,(p.drawX??p.x)*32,(p.drawY??p.y)*32,1,p.dir,p.frame);
