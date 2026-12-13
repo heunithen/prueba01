@@ -70,7 +70,6 @@ const d=directionFor(k);if(d){e.preventDefault();heldKeys.add(k);if(!activeStep)
 });
 document.addEventListener('keyup',e=>{const k=e.key.toLowerCase();heldKeys.delete(k);if(!heldKeys.size&&!activeStep){p.frame=1;draw()}});
 window.addEventListener('blur',stopHeld);requestAnimationFrame(animationLoop);
-canvas.addEventListener('click',e=>{let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*canvas.width/r.width,y=(e.clientY-r.top)*canvas.height/r.height;let o=objects.find(o=>x>=o.x*32&&x<(o.x+o.w)*32&&y>=o.y*32&&y<(o.y+o.h)*32);if(o)act(o)});
 let pauseReturn=false;
 const pauseOptions=[
 {name:'Pokédex',info:'Consulta la información de los Pokémon registrados.',action:()=>menuMessage('La Pokédex todavía no está conectada al prototipo.')},
