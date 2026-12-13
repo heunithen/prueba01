@@ -12,15 +12,15 @@
 const base='https://raw.githubusercontent.com/heunithen/prueba01/main/Graphics/';
 const canvas=document.getElementById('map'),c=canvas.getContext('2d');
 const load=(url)=>{const im=new Image();im.src=base+url;return im};
-const leader=load('Characters/trchar000.png'),helperA=load('Characters/NPC%2015.png'),helperB=load('Characters/NPC%2016.png'),gymTiles=load('Tilesets/Gyms%20interior.png');
+const leader=load('Characters/trchar000.png'),helperA=load('Characters/NPC%2015.png'),helperB=load('Characters/NPC%2016.png'),gymTiles=load('Tilesets/Gyms%20interior.png'),centerTiles=load('Tilesets/Poke%20Centre%20interior.PNG');
 let originalMap=null;fetch('./data/gym-map.json').then(r=>r.json()).then(m=>{originalMap=m;canvas.width=m.width*32;canvas.height=m.height*32;draw()}).catch(e=>console.error('No se pudo cargar el mapa original',e));
 gymTiles.onload=()=>draw();
 let rockObject=null;function loadOnceRock(){if(!rockObject){rockObject=new Image();rockObject.src=base+'Characters/Object%20rock.png'}return rockObject}
 const team=[{id:74,n:'Geodude',lv:12,hp:34,max:34,type:'ROCA / TIERRA',moves:['Placaje','Lanzarrocas','Defensa férrea','Tumba rocas']},{id:95,n:'Onix',lv:14,hp:39,max:39,type:'ROCA / TIERRA',moves:['Atadura','Lanzarrocas','Excavar','Rugido']},{id:111,n:'Rhyhorn',lv:10,hp:38,max:38,type:'TIERRA / ROCA',moves:['Cornada','Pisotón','Persecución','Gruñido']}];
-const p={x:10,y:14,dir:0,frame:1},objects=[{x:5,y:3,w:1,h:1,k:'pc',label:'PC'},{x:5,y:7,w:1,h:1,k:'staffA',label:'Ayudante 1'},{x:14,y:7,w:1,h:1,k:'staffB',label:'Ayudante 2'}];
+const p={x:10,y:14,dir:0,frame:1},objects=[{x:5,y:3,w:2,h:2,k:'pc',label:'PC'},{x:6,y:8,w:1,h:1,k:'staffA',label:'Ayudante 1'},{x:13,y:8,w:1,h:1,k:'staffB',label:'Ayudante 2'}];
 function box(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
 function drawChar(im,x,y,scale=1,dir=0,frame=1){if(!im.complete||!im.naturalWidth)return;const fw=im.naturalWidth/4,fh=im.naturalHeight/4,dw=fw*scale,dh=fh*scale;c.drawImage(im,frame*fw,dir*fh,fw,fh,x,y,dw,dh)}
-function drawPC(x,y){const px=x*32,py=y*32;c.save();c.imageSmoothingEnabled=false;/* terminal retro de almacenamiento */c.fillStyle='#25394b';c.fillRect(px+4,py+2,24,22);c.fillStyle='#6c91a8';c.fillRect(px+7,py+5,18,13);c.fillStyle='#b9e6e5';c.fillRect(px+9,py+7,14,9);c.fillStyle='#30465b';c.fillRect(px+12,py+24,8,3);c.fillRect(px+8,py+27,16,3);c.fillStyle='#e4c66d';c.fillRect(px+22,py+19,2,2);c.restore()}
+function drawPC(x,y){if(!centerTiles.complete||!centerTiles.naturalWidth)return;const px=x*32,py=y*32;c.save();c.imageSmoothingEnabled=false;/* PC original recortado del tileset del Centro Pokémon de Essentials */c.drawImage(centerTiles,192,1024,64,64,px,py,64,64);c.restore()}
 function draw(){
  c.clearRect(0,0,canvas.width,canvas.height);c.fillStyle='#111';c.fillRect(0,0,canvas.width,canvas.height);
  if(!originalMap||!gymTiles.complete||!gymTiles.naturalWidth){c.fillStyle='#fff';c.font='16px Verdana';c.fillText('Cargando mapa original del gimnasio…',20,32);return}
