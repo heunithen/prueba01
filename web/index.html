@@ -4,7 +4,7 @@
 *{box-sizing:border-box}body{margin:0;background:#182333;color:#182333;font:14px Verdana,Arial}#app{max-width:1000px;margin:18px auto;padding:12px;background:#d8d1b9;border:5px solid #0e1927;box-shadow:0 0 0 4px #60758b}header{background:#244c78;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border:3px solid #172b42}header small{display:block;font-size:10px;margin-top:4px}.stats{display:flex;gap:15px;align-items:center}.main{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:12px;margin-top:12px}.screen{background:#172433;padding:8px;border:4px solid #30475e}canvas{display:block;width:100%;height:auto;image-rendering:pixelated;background:#b4ae8e}.controls{color:#e4e8e6;font-size:11px;padding:8px 2px 1px;line-height:1.7}aside{background:#f5f0dc;padding:12px;border:3px solid #34495e}h2{font-size:15px;color:#254d78;margin:0 0 8px;padding-bottom:7px;border-bottom:2px dashed #aaa}.btn{display:block;width:100%;margin:7px 0;padding:10px;text-align:left;background:#e4dec8;border:2px solid #42566b;color:#20374e;font-weight:bold;cursor:pointer}.btn:hover{background:#fff1c8}.msg{margin-top:10px;padding:10px;min-height:62px;background:#fff9e9;border:3px solid #33495f;font-size:12px;line-height:1.5}.overlay{display:none;position:fixed;inset:0;background:#07111ddd;z-index:5;align-items:center;justify-content:center;padding:15px}.overlay.show{display:flex}.panel{width:min(650px,100%);max-height:90vh;overflow:auto;background:#e8e2ce;border:5px solid #263b51;padding:12px}.panelhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.panelhead h2{border:0;margin:0}.close{background:#284f7c;color:white;border:2px solid #172638;padding:8px 12px;cursor:pointer}.party{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mon{display:flex;align-items:center;gap:8px;text-align:left;background:#faf6e8;border:3px solid #7c8a8c;padding:5px;cursor:pointer;color:#172638}.mon.sel{border-color:#ba8732;background:#fff0bd}.mon img{width:70px;height:70px;object-fit:contain;image-rendering:pixelated}.mon b{display:block}.mon small{font-size:10px;line-height:1.5}.detail{margin-top:10px;padding:10px;background:#fff9e9;border:2px solid #43576b;font-size:12px;line-height:1.6}footer{text-align:center;color:#dce1df;font-size:10px;padding-top:10px}@media(max-width:700px){#app{margin:4px;padding:6px}.main{grid-template-columns:1fr}.party{grid-template-columns:1fr}}
 </style></head><body><div id="app">
 <header><div><b>POKÉMON · GIMNASIO POKÉMON · MAPA ORIGINAL</b><small>PROTOTIPO WEB · EXPLORACIÓN</small></div><div class="stats"><span>₽ <b>1200</b></span><span>★ <b>0</b></span><span>Pokémon <b>3/6</b></span></div></header>
-<div class="main"><section class="screen"><canvas id="map" width="640" height="512"></canvas><div class="controls">Mover: flechas o WASD · Interactuar: Enter / Espacio · Haz clic en PC, ayudante o campo.</div></section>
+<div class="main"><section class="screen"><canvas id="map" width="640" height="512"></canvas><div class="controls">Mover: flechas o WASD · Interactuar: Enter / Espacio · Haz clic en PC o en cualquiera de los dos ayudantes.</div></section>
 <aside><h2 id="title">Gimnasio Pokémon</h2><p id="desc">Recorre tu gimnasio. Acércate a las instalaciones y pulsa Enter para interactuar.</p><button class="btn" id="pc">▣ PC · Equipo Pokémon</button><button class="btn" id="staff">♟ Hablar con ayudante</button><button class="btn" id="arena">⚔ Campo de combate</button><div class="msg" id="msg" aria-live="polite">El líder está dentro de su gimnasio.</div></aside></div>
 <footer>Los gráficos de personajes y Pokémon se cargan desde los recursos de este repositorio. Prototipo inicial; combate y guardado online aún no implementados.</footer></div>
 <div class="overlay" id="overlay"><div class="panel"><div class="panelhead"><h2>Equipo Pokémon</h2><button class="close" id="close">Volver</button></div><div class="party" id="party"></div><div class="detail" id="detail">Selecciona un Pokémon.</div></div></div>
@@ -12,14 +12,15 @@
 const base='https://raw.githubusercontent.com/heunithen/prueba01/main/Graphics/';
 const canvas=document.getElementById('map'),c=canvas.getContext('2d');
 const load=(url)=>{const im=new Image();im.src=base+url;return im};
-const leader=load('Characters/trchar000.png'),helper=load('Characters/NPC%2015.png'),brock=load('Characters/trchar059.png'),gymTiles=load('Tilesets/Gyms%20interior.png');
+const leader=load('Characters/trchar000.png'),helperA=load('Characters/NPC%2015.png'),helperB=load('Characters/NPC%2016.png'),gymTiles=load('Tilesets/Gyms%20interior.png');
 let originalMap=null;fetch('./data/gym-map.json').then(r=>r.json()).then(m=>{originalMap=m;canvas.width=m.width*32;canvas.height=m.height*32;draw()}).catch(e=>console.error('No se pudo cargar el mapa original',e));
 gymTiles.onload=()=>draw();
 let rockObject=null;function loadOnceRock(){if(!rockObject){rockObject=new Image();rockObject.src=base+'Characters/Object%20rock.png'}return rockObject}
 const team=[{id:74,n:'Geodude',lv:12,hp:34,max:34,type:'ROCA / TIERRA',moves:['Placaje','Lanzarrocas','Defensa férrea','Tumba rocas']},{id:95,n:'Onix',lv:14,hp:39,max:39,type:'ROCA / TIERRA',moves:['Atadura','Lanzarrocas','Excavar','Rugido']},{id:111,n:'Rhyhorn',lv:10,hp:38,max:38,type:'TIERRA / ROCA',moves:['Cornada','Pisotón','Persecución','Gruñido']}];
-const p={x:9,y:13,dir:0,frame:1},objects=[{x:10,y:5,w:1,h:1,k:'staff',label:'Ayudante'},{x:10,y:7,w:1,h:1,k:'arena',label:'Campo de combate'}];
+const p={x:10,y:14,dir:0,frame:1},objects=[{x:5,y:3,w:1,h:1,k:'pc',label:'PC'},{x:5,y:7,w:1,h:1,k:'staffA',label:'Ayudante 1'},{x:14,y:7,w:1,h:1,k:'staffB',label:'Ayudante 2'}];
 function box(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
 function drawChar(im,x,y,scale=1,dir=0,frame=1){if(!im.complete||!im.naturalWidth)return;const fw=im.naturalWidth/4,fh=im.naturalHeight/4,dw=fw*scale,dh=fh*scale;c.drawImage(im,frame*fw,dir*fh,fw,fh,x,y,dw,dh)}
+function drawPC(x,y){const px=x*32,py=y*32;c.save();c.imageSmoothingEnabled=false;/* terminal retro de almacenamiento */c.fillStyle='#25394b';c.fillRect(px+4,py+2,24,22);c.fillStyle='#6c91a8';c.fillRect(px+7,py+5,18,13);c.fillStyle='#b9e6e5';c.fillRect(px+9,py+7,14,9);c.fillStyle='#30465b';c.fillRect(px+12,py+24,8,3);c.fillRect(px+8,py+27,16,3);c.fillStyle='#e4c66d';c.fillRect(px+22,py+19,2,2);c.restore()}
 function draw(){
  c.clearRect(0,0,canvas.width,canvas.height);c.fillStyle='#111';c.fillRect(0,0,canvas.width,canvas.height);
  if(!originalMap||!gymTiles.complete||!gymTiles.naturalWidth){c.fillStyle='#fff';c.font='16px Verdana';c.fillText('Cargando mapa original del gimnasio…',20,32);return}
@@ -30,14 +31,15 @@ function draw(){
    const n=id-384,sx=(n%8)*32,sy=Math.floor(n/8)*32;
    if(sy+32<=gymTiles.naturalHeight)c.drawImage(gymTiles,sx,sy,32,32,x*32,y*32,32,32);
  }
- // Personajes definidos en el mapa de ejemplo original.
- drawChar(helper,10*32,5*32,1,0,1);
- drawChar(brock,10*32,7*32,1,0,1);
+ // PC y dos ayudantes colocados en los laterales, fuera del campo de combate.
+ drawPC(5,3);
+ drawChar(helperA,5*32,7*32,1,0,1);
+ drawChar(helperB,14*32,7*32,1,0,1);
  drawChar(leader,(p.drawX??p.x)*32,(p.drawY??p.y)*32,1,p.dir,p.frame);
 }
 function say(t,d){document.getElementById('title').textContent=t;document.getElementById('desc').textContent=d;document.getElementById('msg').textContent=d}
 function closeEnough(o){return Math.abs(p.x-(o.x+o.w/2))<2&&Math.abs(p.y-(o.y+o.h/2))<2}
-function act(o){if(!o){say('Gimnasio Roca','No hay nada cerca. Acércate a una instalación.');return}if(o.k==='pc')openParty();else if(o.k==='staff')say('Ayudante','«¡Estoy preparada para ayudar a defender nuestro gimnasio!»');else if(o.k==='arena')say('Campo de combate','Aquí aparecerán los retadores y se celebrarán los combates del gimnasio.');else say('Mostrador','Desde aquí se administrarán los ingresos, los desafíos y las instalaciones.')}
+function act(o){if(!o){say('Gimnasio Pokémon','No hay nada cerca. Acércate a un personaje o al PC.');return}if(o.k==='pc')openParty();else if(o.k==='staffA')say('Ayudante 1','«Puedo ayudarte a organizar los Pokémon y preparar la defensa del gimnasio.»');else if(o.k==='staffB')say('Ayudante 2','«Estoy lista para recibir a los retadores y atender el gimnasio.»')}
 function interact(){act(objects.find(closeEnough))}
 function blocked(x,y){return !originalMap||x<0||x>=originalMap.width||y<0||y>=originalMap.height||objects.some(o=>x>=o.x&&x<o.x+o.w&&y>=o.y&&y<o.y+o.h)}
 // Movimiento continuo con interpolación: el personaje se desplaza suavemente entre casillas.
@@ -57,5 +59,5 @@ window.addEventListener('blur',stopHeld);requestAnimationFrame(animationLoop);
 canvas.addEventListener('click',e=>{let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*canvas.width/r.width,y=(e.clientY-r.top)*canvas.height/r.height;let o=objects.find(o=>x>=o.x*32&&x<(o.x+o.w)*32&&y>=o.y*32&&y<(o.y+o.h)*32);if(o)act(o)});
 function openParty(){document.getElementById('overlay').classList.add('show');renderParty()}function closeParty(){document.getElementById('overlay').classList.remove('show')}
 function renderParty(){document.getElementById('party').innerHTML=team.map((m,i)=>'<button class="mon" data-i="'+i+'"><img src="'+base+'Battlers/Front/'+String(m.id).padStart(3,'0')+'.png"><span><b>'+m.n+'</b><small>Nv. '+m.lv+'<br>PS '+m.hp+'/'+m.max+'<br>'+m.type+'</small></span></button>').join('');document.querySelectorAll('.mon').forEach(b=>b.onclick=()=>{let m=team[+b.dataset.i];document.getElementById('detail').innerHTML='<b>'+m.n+' · Nv. '+m.lv+'</b><br>PS '+m.hp+'/'+m.max+'<br><b>Movimientos:</b> '+m.moves.join(' · ')})}
-document.getElementById('pc').onclick=openParty;document.getElementById('close').onclick=closeParty;document.getElementById('staff').onclick=()=>act(objects.find(o=>o.k==='staff'));document.getElementById('arena').onclick=()=>act(objects.find(o=>o.k==='arena'));draw();
+document.getElementById('pc').onclick=openParty;document.getElementById('close').onclick=closeParty;document.getElementById('staff').textContent='♟ Hablar con ayudante 1';document.getElementById('staff').onclick=()=>act(objects.find(o=>o.k==='staffA'));document.getElementById('arena').textContent='♟ Hablar con ayudante 2';document.getElementById('arena').onclick=()=>act(objects.find(o=>o.k==='staffB'));draw();
 </script></body></html>
