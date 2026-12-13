@@ -14,9 +14,9 @@ const canvas=document.getElementById('map'),c=canvas.getContext('2d');
 const load=(url)=>{const im=new Image();im.src=base+url;return im};
 const leader=load('Characters/trchar000.png'),helper=load('Characters/NPC%2001.png'),pcSprite=load('Characters/Object%20ball.png');
 const team=[{id:74,n:'Geodude',lv:12,hp:34,max:34,type:'ROCA / TIERRA',moves:['Placaje','Lanzarrocas','Defensa férrea','Tumba rocas']},{id:95,n:'Onix',lv:14,hp:39,max:39,type:'ROCA / TIERRA',moves:['Atadura','Lanzarrocas','Excavar','Rugido']},{id:111,n:'Rhyhorn',lv:10,hp:38,max:38,type:'TIERRA / ROCA',moves:['Cornada','Pisotón','Persecución','Gruñido']}];
-const p={x:7,y:8},objects=[{x:2,y:2,w:3,h:2,k:'pc',label:'PC'},{x:11,y:2,w:3,h:2,k:'desk',label:'Mostrador'},{x:3,y:7,w:1,h:1,k:'staff',label:'Ayudante'},{x:12,y:7,w:2,h:2,k:'arena',label:'Campo'}];
+const p={x:7,y:8,dir:0,frame:1},objects=[{x:2,y:2,w:3,h:2,k:'pc',label:'PC'},{x:11,y:2,w:3,h:2,k:'desk',label:'Mostrador'},{x:3,y:7,w:1,h:1,k:'staff',label:'Ayudante'},{x:12,y:7,w:2,h:2,k:'arena',label:'Campo'}];
 function box(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
-function drawChar(im,x,y,scale=1){if(im.complete&&im.naturalWidth){let fw=im.width/4,fh=im.height/4;c.drawImage(im,fw,0,fw,fh,x,y,32*scale,40*scale)}else{box(x+8,y+7,16,27,'#b84d3d');box(x+10,y,12,10,'#e5b78f')}}
+function drawChar(im,x,y,scale=1,dir=0,frame=1){if(!im.complete||!im.naturalWidth)return;const fw=im.naturalWidth/4,fh=im.naturalHeight/4;c.drawImage(im,frame*fw,dir*fh,fw,fh,x,y,32*scale,40*scale)}
 function draw(){c.clearRect(0,0,640,480);
  for(let y=0;y<12;y++)for(let x=0;x<16;x++){box(x*40,y*40,40,40,(x+y)%2?'#c8bd98':'#c1b58e');c.strokeStyle='#b1a57e';c.strokeRect(x*40+.5,y*40+.5,39,39)}
  // pared, zócalo y ventanales
@@ -28,11 +28,11 @@ function draw(){c.clearRect(0,0,640,480);
  box(68,80,112,64,'#4e6475');box(78,87,92,42,'#2d4357');box(84,93,80,30,'#83b8b1');box(100,130,48,8,'#394a56');
  box(455,83,120,58,'#825638');box(450,77,130,15,'#c49b64');box(490,54,46,24,'#527c86');
  // ayudante real del set de NPC
- drawChar(helper,112,245,1.1);
+ drawChar(helper,112,245,1.1,0,1);
  // decoraciones
  box(32,360,34,24,'#966a49');box(38,338,24,25,'#47834e');box(560,360,34,24,'#966a49');box(566,338,24,25,'#47834e');
  // player sprite sheet real
- drawChar(leader,p.x*40+4,p.y*40-2,1);
+ drawChar(leader,p.x*40+4,p.y*40-2,1,p.dir,p.frame);
  c.fillStyle='#172638';c.font='bold 12px Verdana';c.textAlign='center';c.fillText('PC',124,158);c.fillText('MOSTRADOR',515,158);c.fillText('AYUDANTE',124,293);c.fillText('COMBATE',530,360);
 }
 function say(t,d){document.getElementById('title').textContent=t;document.getElementById('desc').textContent=d;document.getElementById('msg').textContent=d}
@@ -40,7 +40,7 @@ function closeEnough(o){return Math.abs(p.x-(o.x+o.w/2))<2&&Math.abs(p.y-(o.y+o.
 function act(o){if(!o){say('Gimnasio Roca','No hay nada cerca. Acércate a una instalación.');return}if(o.k==='pc')openParty();else if(o.k==='staff')say('Ayudante','«¡Estoy preparada para ayudar a defender nuestro gimnasio!»');else if(o.k==='arena')say('Campo de combate','Aquí aparecerán los retadores y se celebrarán los combates del gimnasio.');else say('Mostrador','Desde aquí se administrarán los ingresos, los desafíos y las instalaciones.')}
 function interact(){act(objects.find(closeEnough))}
 function blocked(x,y){return x<1||x>14||y<1||y>10||objects.some(o=>x>=o.x&&x<o.x+o.w&&y>=o.y&&y<o.y+o.h)}
-function move(dx,dy){let nx=p.x+dx,ny=p.y+dy;if(!blocked(nx,ny)){p.x=nx;p.y=ny;draw();let o=objects.find(closeEnough);if(o)say(o.label,'Estás junto a '+o.label+'. Pulsa Enter para interactuar.')}} 
+function move(dx,dy){if(dx===0&&dy===0)return;p.dir=dy<0?3:dy>0?0:dx<0?1:2;let nx=p.x+dx,ny=p.y+dy;if(!blocked(nx,ny)){p.x=nx;p.y=ny;p.frame=p.frame===0?2:0;draw();setTimeout(()=>{p.frame=1;draw()},110);let o=objects.find(closeEnough);if(o)say(o.label,'Estás junto a '+o.label+'. Pulsa Enter para interactuar.')}else{p.frame=1;draw()}} 
 document.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(document.getElementById('overlay').classList.contains('show')){if(k==='escape')closeParty();return}if(['arrowup','w'].includes(k))move(0,-1);else if(['arrowdown','s'].includes(k))move(0,1);else if(['arrowleft','a'].includes(k))move(-1,0);else if(['arrowright','d'].includes(k))move(1,0);else if(k==='enter'||k===' ')interact();else return;e.preventDefault()});
 canvas.addEventListener('click',e=>{let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*640/r.width,y=(e.clientY-r.top)*480/r.height;let o=objects.find(o=>x>=o.x*40&&x<(o.x+o.w)*40&&y>=o.y*40&&y<(o.y+o.h)*40);if(o){act(o);return}let tx=Math.max(1,Math.min(14,Math.floor(x/40))),ty=Math.max(1,Math.min(10,Math.floor(y/40)));if(Math.abs(tx-p.x)>Math.abs(ty-p.y))move(Math.sign(tx-p.x),0);else move(0,Math.sign(ty-p.y))});
 function openParty(){document.getElementById('overlay').classList.add('show');renderParty()}function closeParty(){document.getElementById('overlay').classList.remove('show')}
